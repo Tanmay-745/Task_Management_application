@@ -1,0 +1,57 @@
+// /backend/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums for strongly-typed attributes
+enum Priority {
+  Low
+  Medium
+  High
+  Urgent
+}
+
+enum Status {
+  ToDo
+  InProgress
+  Review
+  Completed
+}
+
+model User {
+  id               String @id @default(uuid())
+  email            String @unique
+  passwordHash     String // Store bcrypt hash
+  name             String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  
+  // Relationships
+  createdTasks     Task[] @relation("Creator")
+  assignedTasks    Task[] @relation("Assignee")
+}
+
+model Task {
+  id               String @id @default(uuid())
+  title            String @db.VarChar(100)
+  description      String
+  dueDate          DateTime
+  priority         Priority
+  status           Status @default(ToDo)
+  
+  // Relationships
+  creatorId        String
+  creator          User   @relation("Creator", fields: [creatorId], references: [id])
+  
+  assignedToId     String? // Nullable if task is unassigned
+  assignedTo       User?  @relation("Assignee", fields: [assignedToId], references: [id])
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
